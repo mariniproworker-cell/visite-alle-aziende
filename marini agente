@@ -1,0 +1,63 @@
+marini-agente/
+├─ frontend/        # la tua app React (il codice del canvas)
+│  ├─ .env.example  # variabili lato front (no chiavi sensibili)
+│  └─ package.json
+├─ backend/         # proxy Brevo + webhook
+│  ├─ .env.example  # BREVO_API_KEY=...
+│  └─ package.json
+└─ .gitignore
+node_modules
+.env
+.env.*
+dist
+build
+VITE_API_BASE=https://TUO-BACKEND-URL   # es. https://marini-backend.onrender.com
+PORT=8080
+BREVO_API_KEY=   # mettila nei Secrets in produzione
+mkdir marini-agente && cd marini-agente
+git init
+echo "node_modules\n.env\n.env.*\ndist\nbuild" > .gitignore
+# copia qui dentro i due progetti (frontend/ e backend/)
+git add .
+git commit -m "feat: iniziale frontend+backend Brevo"
+gh repo create marini-agente --private --source=. --push   # oppure crea repo da UI e poi:
+# git remote add origin git@github.com:TUO-ORG/marini-agente.git
+# git push -u origin main
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request: { branches: [main] }
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      # Backend
+      - name: Install backend
+        run: npm ci
+        working-directory: backend
+      - name: Build backend
+        run: npm run build --if-present
+        working-directory: backend
+
+      # Frontend
+      - name: Install frontend
+        run: npm ci
+        working-directory: frontend
+      - name: Build frontend
+        run: npm run build
+        working-directory: frontend
+
+      - name: Smoke tests
+        run: |
+          echo "Eseguo test minimi..."
+          # qui potresti lanciare un `npm test` se lo aggiungi
+POST https://TUO-BACKEND-URL/webhooks/brevo
+
